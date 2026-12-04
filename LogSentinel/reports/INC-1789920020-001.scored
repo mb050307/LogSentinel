@@ -1,0 +1,25 @@
+INCIDENT_ID=INC-1789920020-001
+PATTERN=PERSISTENCE_FILE_TAMPERING
+RULE_ID=RULE_003
+RULE_NAME=PERSISTENCE_FILE_TAMPERING
+MITRE_ID=T1053.003
+PRIMARY_ACTOR=sysadmin
+TARGET_USER=root
+TIME_SPAN_SECONDS=40
+EVENT_SOURCES=auth audit
+BASE_WEIGHT=75
+VELOCITY_MULTIPLIER=1.00
+ROOT_MULTIPLIER=1.30
+MULTI_SOURCE_MULTIPLIER=1.20
+FREQUENCY_BONUS=0
+FINAL_SCORE=100
+FINAL_SEVERITY=CRITICAL
+DESCRIPTION=Modification of critical system persistence files (crontab, sudoers, passwd, authorized_keys)
+REMEDIATION=Inspect file integrity via tripwire/debsums, diff against backups, terminate active sessions of modifying user
+---EVENTS---
+1789920005|2026-09-20 16:00:05|auth|SSH_SUCCESS|INFO|sysadmin|192.168.1.105|14500|Successful SSH login via password for user sysadmin from 192.168.1.105
+1789920006|2026-09-20 16:00:06|auth|SESSION_EVENT|INFO|sysadmin|local|900|systemd-logind[900]: New session 50 of user sysadmin.
+1789920015|2026-09-20 16:00:15|auth|SUDO_COMMAND|NOTICE|sysadmin|local|sudo|Privileged sudo command executed by sysadmin: COMMAND=/bin/vi /etc/crontab
+1789920020|2026-09-20 16:00:20|audit|FILE_MODIFIED|HIGH|root|local|0|Sensitive configuration file modified: /etc/crontab (md5 changed)
+1789920040|2026-09-20 16:00:40|auth|SUDO_COMMAND|NOTICE|sysadmin|local|sudo|Privileged sudo command executed by sysadmin: COMMAND=/bin/chmod +x /tmp/.backdoor.sh
+1789920045|2026-09-20 16:00:45|audit|FILE_MODIFIED|HIGH|root|local|0|Suspicious executable created in temporary path: /tmp/.backdoor.sh

@@ -1,0 +1,413 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# LOGSENTINEL: Main Entrypoint & Command-Line Interface
+# Linux-Based Security Event Correlation & Incident Detection Framework
+# Course: Linux & Shell Programming (CSET-213)
+# ==============================================================================
+set -euo pipefail
+
+# Determine script home and source directory
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOGSENTINEL_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+# Load Configuration & Libraries
+CONFIG_FILE="${LOGSENTINEL_ROOT}/config/logsentinel.conf"
+if [[ -f "$CONFIG_FILE" ]]; then
+    # shellcheck source=config/logsentinel.conf
+    source "$CONFIG_FILE"
+fi
+
+# Load Shared Libraries
+source "${LOGSENTINEL_ROOT}/lib/common.sh"
+source "${LOGSENTINEL_ROOT}/lib/collector.sh"
+source "${LOGSENTINEL_ROOT}/lib/normalizer.sh"
+source "${LOGSENTINEL_ROOT}/lib/correlator.sh"
+source "${LOGSENTINEL_ROOT}/lib/scorer.sh"
+source "${LOGSENTINEL_ROOT}/lib/reporter.sh"
+
+# Track active temporary run directories globally so EXIT/INT/TERM traps
+# never reference out-of-scope local variables under `set -u`.
+declare -a LOGSENTINEL_TMP_DIRS=()
+
+cleanup_registered_temp_dirs() {
+    local dir
+    for dir in "${LOGSENTINEL_TMP_DIRS[@]+"${LOGSENTINEL_TMP_DIRS[@]}"}"; do
+        if [[ -n "$dir" ]]; then
+            clean_temp_dir "$dir"
+        fi
+    done
+    LOGSENTINEL_TMP_DIRS=()
+}
+
+trap cleanup_registered_temp_dirs EXIT INT TERM
+
+# --- Print Usage Help ---
+show_help() {
+    print_banner
+    cat << EOF
+Usage: $(basename "$0") <command> [options]
+
+Core Commands:
+  analyze   Analyze specified log files or system sources
+  replay    Replay and evaluate a pre-configured sample dataset or scenario
+  test      Run the automated evaluation test suite
+  monitor   Run live monitoring on host system logs
+  status    Display engine configuration, active rules, and source status
+  report    View or list generated incident reports
+
+Command Options for 'analyze':
+  --auth <file>       Path to authentication log (e.g. /var/log/auth.log)
+  --syslog <file>     Path to system/kernel log (e.g. /var/log/syslog)
+  --state <file>      Path to state dump file (process/socket/audit)
+  --no-live           Disable live host process/socket/file inspection
+  --live              Enable live host process/socket/file inspection
+  --window <sec>      Sliding correlation window in seconds (default: ${CORRELATION_WINDOW_SECONDS:-300})
+  --threshold <score> Minimum alert risk score threshold (default: ${ALERT_THRESHOLD:-35})
+  --out <dir>         Output directory for incident reports (default: ${REPORTS_DIR:-./reports})
+
+General Options:
+  -v, --verbose       Enable verbose debug diagnostic messages
+  -q, --quiet         Suppress non-essential output
+  -h, --help          Show this help message and exit
+
+Examples:
+  $(basename "$0") test
+  $(basename "$0") replay ssh_brute_force
+  $(basename "$0") analyze --auth /var/log/auth.log --syslog /var/log/syslog
+  $(basename "$0") report
+EOF
+}
+
+# --- Command: Status ---
+cmd_status() {
+    print_banner
+    printf "${COLOR_BOLD}LogSentinel Framework Configuration & System Status:${COLOR_RESET}\n"
+    printf "  • Root Directory       : %s\n" "$LOGSENTINEL_ROOT"
+    printf "  • Correlation Window   : %s seconds\n" "${CORRELATION_WINDOW_SECONDS:-300}"
+    printf "  • Max Incident Gap     : %s seconds\n" "${MAX_INCIDENT_GAP_SECONDS:-120}"
+    printf "  • Brute-Force Threshold: %s attempts\n" "${BRUTE_FORCE_THRESHOLD:-3}"
+    printf "  • Alert Threshold      : %s / 100\n" "${ALERT_THRESHOLD:-35}"
+    printf "  • Reports Directory    : %s\n" "${REPORTS_DIR:-./reports}"
+    printf "\n${COLOR_BOLD}Active Predefined Detection Rules:${COLOR_RESET}\n"
+    printf "  %-10s | %-32s | %-6s | %-10s | %-10s\n" "Rule ID" "Rule Name" "Weight" "Severity" "MITRE ATT&CK"
+    printf "  -----------+----------------------------------+--------+------------+-------------\n"
+
+    local rules_file="${LOGSENTINEL_ROOT}/config/rules.conf"
+    if [[ -f "$rules_file" ]]; then
+        while IFS='|' read -r r_id r_name r_wt r_sev r_mitre r_desc r_rem; do
+            if [[ -n "$r_id" && ! "$r_id" =~ ^# ]]; then
+                printf "  %-10s | %-32s | %-6s | %-10s | %-10s\n" "$r_id" "$r_name" "$r_wt" "$r_sev" "$r_mitre"
+            fi
+        done < "$rules_file"
+    fi
+    printf "\n"
+}
+
+# --- Command: Analyze ---
+cmd_analyze() {
+    local auth_src=""
+    local syslog_src=""
+    local state_src=""
+    local custom_window="${CORRELATION_WINDOW_SECONDS:-300}"
+    local custom_thresh="${ALERT_THRESHOLD:-35}"
+    local custom_out="${REPORTS_DIR:-${LOGSENTINEL_ROOT}/reports}"
+    local skip_live="${SKIP_LIVE_INSPECTION:-0}"
+
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --auth)
+                [[ $# -ge 2 ]] || { log_error "Option --auth requires a file path."; exit 1; }
+                auth_src="$2"; shift 2 ;;
+            --syslog)
+                [[ $# -ge 2 ]] || { log_error "Option --syslog requires a file path."; exit 1; }
+                syslog_src="$2"; shift 2 ;;
+            --state)
+                [[ $# -ge 2 ]] || { log_error "Option --state requires a file path."; exit 1; }
+                state_src="$2"; shift 2 ;;
+            --window)
+                [[ $# -ge 2 ]] || { log_error "Option --window requires seconds."; exit 1; }
+                custom_window="$2"; shift 2 ;;
+            --threshold)
+                [[ $# -ge 2 ]] || { log_error "Option --threshold requires a score."; exit 1; }
+                custom_thresh="$2"; shift 2 ;;
+            --out)
+                [[ $# -ge 2 && -n "${2:-}" ]] || { log_error "Option --out requires a directory path."; exit 1; }
+                custom_out="$2"; shift 2 ;;
+            --no-live)
+                skip_live=1; shift ;;
+            --live)
+                skip_live=0; shift ;;
+            -v|--verbose)
+                export VERBOSE_OUTPUT=1; shift ;;
+            -q|--quiet)
+                export QUIET_OUTPUT=1; shift ;;
+            -h|--help)
+                show_help; exit 0 ;;
+            *)
+                log_error "Unknown option: $1"; show_help; exit 1 ;;
+        esac
+    done
+
+    if ! [[ "$custom_window" =~ ^[0-9]+$ ]]; then
+        log_error "Invalid --window value: '$custom_window' (must be a non-negative integer)."
+        exit 1
+    fi
+    if ! [[ "$custom_thresh" =~ ^[0-9]+$ ]] || [[ "$custom_thresh" -gt 100 ]]; then
+        log_error "Invalid --threshold value: '$custom_thresh' (must be between 0 and 100)."
+        exit 1
+    fi
+
+    # Validate explicitly supplied file paths
+    if [[ -n "$auth_src" && ( ! -f "$auth_src" || ! -r "$auth_src" ) ]]; then
+        log_error "Authentication log file not found or unreadable: '$auth_src'"
+        exit 1
+    fi
+    if [[ -n "$syslog_src" && ( ! -f "$syslog_src" || ! -r "$syslog_src" ) ]]; then
+        log_error "System log file not found or unreadable: '$syslog_src'"
+        exit 1
+    fi
+    if [[ -n "$state_src" && ( ! -f "$state_src" || ! -r "$state_src" ) ]]; then
+        log_error "State dump file not found or unreadable: '$state_src'"
+        exit 1
+    fi
+
+    # Default to configured system paths if none specified and running live
+    if [[ -z "$auth_src" && -z "$syslog_src" && -z "$state_src" ]]; then
+        if [[ -f "${AUTH_LOG_PATH:-/var/log/auth.log}" ]]; then
+            auth_src="${AUTH_LOG_PATH:-/var/log/auth.log}"
+        elif [[ -f "${SECURE_LOG_PATH:-/var/log/secure}" ]]; then
+            auth_src="${SECURE_LOG_PATH:-/var/log/secure}"
+        fi
+        if [[ -f "${SYSLOG_PATH:-/var/log/syslog}" ]]; then
+            syslog_src="${SYSLOG_PATH:-/var/log/syslog}"
+        fi
+        if [[ -z "$state_src" && -f "${AUDIT_LOG_PATH:-/var/log/audit/audit.log}" ]]; then
+            log_debug "Audit log detected at ${AUDIT_LOG_PATH:-/var/log/audit/audit.log}"
+        fi
+    fi
+
+    local tmp_root run_tmp
+    tmp_root="$(setup_temp_dir)"
+    run_tmp="$(mktemp -d "${tmp_root}/run_XXXXXXXXXX")"
+    LOGSENTINEL_TMP_DIRS+=("$run_tmp")
+
+    local raw_file="${run_tmp}/raw_events.log"
+    local norm_file="${run_tmp}/normalized_events.log"
+    local cands_dir="${run_tmp}/candidates"
+
+    print_banner
+    log_info "Initiating LogSentinel Pipeline..."
+
+    # Step 1: Collect
+    SKIP_LIVE_INSPECTION="$skip_live" collect_all_sources "$auth_src" "$syslog_src" "$state_src" "$raw_file"
+
+    # Step 2: Normalize
+    normalize_raw_stream "$raw_file" "$norm_file"
+
+    # Step 3: Correlate
+    CORRELATION_WINDOW_SECONDS="$custom_window"
+    correlate_events "$norm_file" "$cands_dir"
+
+    # Step 4: Score
+    score_all_candidates "$cands_dir"
+
+    # Step 5: Report
+    ALERT_THRESHOLD="$custom_thresh"
+    generate_all_reports "$cands_dir" "$custom_out"
+
+    clean_temp_dir "$run_tmp"
+    local remaining=()
+    local d
+    for d in "${LOGSENTINEL_TMP_DIRS[@]+"${LOGSENTINEL_TMP_DIRS[@]}"}"; do
+        if [[ "$d" != "$run_tmp" ]]; then
+            remaining+=("$d")
+        fi
+    done
+    LOGSENTINEL_TMP_DIRS=("${remaining[@]+"${remaining[@]}"}")
+
+    log_success "Pipeline execution complete. Reports saved in: ${custom_out}"
+}
+
+# --- Command: Replay ---
+cmd_replay() {
+    if [[ $# -lt 1 || -z "${1:-}" ]]; then
+        log_error "Missing scenario name for 'replay'."
+        log_info "Available scenarios in samples/:"
+        ls -1 "${LOGSENTINEL_ROOT}/samples"
+        exit 1
+    fi
+
+    local target="$1"
+    shift
+    local sample_dir="${LOGSENTINEL_ROOT}/samples/${target}"
+
+    if [[ ! -d "$sample_dir" ]]; then
+        if [[ -d "$target" ]]; then
+            sample_dir="$target"
+        else
+            log_error "Sample dataset scenario not found: $target"
+            log_info "Available scenarios in samples/:"
+            ls -1 "${LOGSENTINEL_ROOT}/samples"
+            exit 1
+        fi
+    fi
+
+    log_info "Replaying sample scenario dataset from: ${sample_dir}"
+    local auth_file=""
+    local syslog_file=""
+    local state_file=""
+    local tmp_state_bundle=""
+
+    if [[ -f "${sample_dir}/auth.log" ]]; then auth_file="${sample_dir}/auth.log"; fi
+    if [[ -f "${sample_dir}/syslog" ]]; then syslog_file="${sample_dir}/syslog"; fi
+
+    local dump_files=()
+    local candidate_dump
+    for candidate_dump in "${sample_dir}/live_state.dump" "${sample_dir}/file_changes.log" "${sample_dir}/net_process.dump"; do
+        if [[ -f "$candidate_dump" ]]; then
+            dump_files+=("$candidate_dump")
+        fi
+    done
+
+    if [[ ${#dump_files[@]} -eq 1 ]]; then
+        state_file="${dump_files[0]}"
+    elif [[ ${#dump_files[@]} -gt 1 ]]; then
+        local tmp_root
+        tmp_root="$(setup_temp_dir)"
+        tmp_state_bundle="$(mktemp -d "${tmp_root}/replay_state_XXXXXXXXXX")"
+        LOGSENTINEL_TMP_DIRS+=("$tmp_state_bundle")
+        state_file="${tmp_state_bundle}/combined_state.dump"
+        cat "${dump_files[@]}" > "$state_file"
+    fi
+
+    # Offline replay uses UTC so syslog timestamps match pre-recorded UTC dump epochs,
+    # and disables live host inspection to prevent host contamination.
+    (
+        export TZ=UTC
+        export SKIP_LIVE_INSPECTION=1
+        cmd_analyze --auth "$auth_file" --syslog "$syslog_file" --state "$state_file" --no-live "$@"
+    )
+
+    if [[ -n "$tmp_state_bundle" ]]; then
+        clean_temp_dir "$tmp_state_bundle"
+        local remaining_bundles=()
+        local bd
+        for bd in "${LOGSENTINEL_TMP_DIRS[@]+"${LOGSENTINEL_TMP_DIRS[@]}"}"; do
+            if [[ "$bd" != "$tmp_state_bundle" ]]; then
+                remaining_bundles+=("$bd")
+            fi
+        done
+        LOGSENTINEL_TMP_DIRS=("${remaining_bundles[@]+"${remaining_bundles[@]}"}")
+    fi
+}
+
+# --- Command: Test ---
+cmd_test() {
+    local test_runner="${LOGSENTINEL_ROOT}/tests/run_all_tests.sh"
+    if [[ -x "$test_runner" || -f "$test_runner" ]]; then
+        bash "$test_runner" "$@"
+    else
+        log_error "Test runner not found: $test_runner"
+        exit 1
+    fi
+}
+
+# --- Command: Report ---
+cmd_report() {
+    local rep_dir="${REPORTS_DIR:-${LOGSENTINEL_ROOT}/reports}"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --dir)
+                [[ $# -ge 2 && -n "${2:-}" ]] || { log_error "Option --dir requires a directory path."; exit 1; }
+                rep_dir="$2"; shift 2 ;;
+            -h|--help)
+                show_help; exit 0 ;;
+            -*)
+                log_error "Unknown option for 'report': $1"; exit 1 ;;
+            *)
+                rep_dir="$1"; shift ;;
+        esac
+    done
+
+    print_banner
+    printf "${COLOR_BOLD}Generated Incident Reports Archive (${rep_dir}):${COLOR_RESET}\n\n"
+
+    if [[ ! -d "$rep_dir" ]] || [[ -z "$(ls -A "$rep_dir" 2>/dev/null || true)" ]]; then
+        printf "  No incident reports found in %s\n\n" "$rep_dir"
+        return 0
+    fi
+
+    printf "  %-24s | %-10s | %-10s | %-32s\n" "Report ID" "Severity" "Risk Score" "Artifacts"
+    printf "  -------------------------+------------+------------+----------------------------------\n"
+
+    local found=0 r
+    for r in "${rep_dir}"/*.scored; do
+        if [[ -f "$r" ]]; then
+            found=1
+            local inc_id="" sev="UNKNOWN" sc="0" k v
+            while IFS='=' read -r k v; do
+                [[ "$k" == "---EVENTS---" ]] && break
+                case "$k" in
+                    INCIDENT_ID)    inc_id="$v" ;;
+                    FINAL_SEVERITY) sev="$v" ;;
+                    FINAL_SCORE)    sc="$v" ;;
+                esac
+            done < "$r"
+            local artifacts=""
+            [[ -f "${rep_dir}/${inc_id}.md" ]] && artifacts="${artifacts}md "
+            [[ -f "${rep_dir}/${inc_id}.json" ]] && artifacts="${artifacts}json "
+            [[ -f "${rep_dir}/${inc_id}.txt" ]] && artifacts="${artifacts}txt "
+            artifacts="${artifacts:-scored-only}"
+            printf "  %-24s | %-10s | %-10s | %s\n" "$inc_id" "$sev" "${sc}/100" "${rep_dir}/${inc_id}.* (${artifacts% })"
+        fi
+    done
+
+    if [[ $found -eq 0 ]]; then
+        printf "  No scored incident reports (.scored) found in %s\n" "$rep_dir"
+    fi
+    printf "\n"
+}
+
+# --- Command: Monitor (Live Loop) ---
+cmd_monitor() {
+    print_banner
+    log_info "Starting LogSentinel in Live Continuous Monitoring Mode..."
+    log_info "Press Ctrl+C to terminate monitoring."
+
+    local poll_interval=10
+    local rep_dir="${REPORTS_DIR:-${LOGSENTINEL_ROOT}/reports}"
+
+    while true; do
+        log_debug "Polling live system sources at $(date '+%H:%M:%S')..."
+        cmd_analyze --threshold "${ALERT_THRESHOLD:-35}" >/dev/null 2>&1 || true
+        sleep "$poll_interval"
+    done
+}
+
+# --- Main Dispatcher ---
+main() {
+    if [[ $# -eq 0 ]]; then
+        show_help
+        exit 0
+    fi
+
+    local subcommand="$1"
+    shift
+
+    case "$subcommand" in
+        analyze) cmd_analyze "$@" ;;
+        replay)  cmd_replay "$@" ;;
+        test)    cmd_test "$@" ;;
+        status)  cmd_status "$@" ;;
+        report)  cmd_report "$@" ;;
+        monitor) cmd_monitor "$@" ;;
+        -h|--help|help) show_help ;;
+        *)
+            log_error "Unknown command: ${subcommand}"
+            show_help
+            exit 1
+            ;;
+    esac
+}
+
+main "$@"

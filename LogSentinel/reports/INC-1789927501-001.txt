@@ -1,0 +1,27 @@
+LOGSENTINEL INCIDENT SUMMARY: INC-1789927501-001
+========================================================================
+Generated At     : 2026-11-26 15:55:41 UTC
+Severity / Score : HIGH (65 / 100)
+Attack Pattern   : REPEATED_AUTH_BURST (RULE_005)
+MITRE ATT&CK     : T1110.003 (REPEATED_AUTH_BURST)
+Primary Actor    : 203.0.113.77
+Target Account   : multiple
+Event Sources    : auth
+Duration         : 20 seconds
+
+Scoring Breakdown:
+  Base=45 | Velocity=1.25x | Root=1.00x | MultiSource=1.00x | FreqBonus=+9 -> 65/100
+
+Description:
+  Burst of failed login attempts from a single IP exceeding threshold without success
+
+Timeline:
+  #1 [2026-09-20 18:05:01] auth/SSH_FAILED user=admin ip=203.0.113.77 pid=16101 | Failed SSH password attempt for user admin from 203.0.113.77
+  #2 [2026-09-20 18:05:05] auth/SSH_FAILED user=oracle ip=203.0.113.77 pid=16103 | Failed SSH password attempt for user oracle from 203.0.113.77
+  #3 [2026-09-20 18:05:09] auth/SSH_FAILED user=root ip=203.0.113.77 pid=16105 | Failed SSH password attempt for user root from 203.0.113.77
+  #4 [2026-09-20 18:05:13] auth/SSH_FAILED user=postgres ip=203.0.113.77 pid=16107 | Failed SSH password attempt for user postgres from 203.0.113.77
+  #5 [2026-09-20 18:05:17] auth/SSH_FAILED user=deploy ip=203.0.113.77 pid=16109 | Failed SSH password attempt for user deploy from 203.0.113.77
+  #6 [2026-09-20 18:05:21] auth/SSH_FAILED user=ubuntu ip=203.0.113.77 pid=16111 | Failed SSH password attempt for user ubuntu from 203.0.113.77
+
+Remediation:
+  Enforce rate limiting on SSH port, add source IP to temporary firewall blocklist

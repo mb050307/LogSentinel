@@ -1,0 +1,8 @@
+Sep 20 09:00:01 server sshd[4012]: Accepted publickey for ubuntu from 10.0.0.5 port 54122 ssh2: RSA SHA256:abc123legitkey
+Sep 20 09:00:02 server systemd-logind[900]: New session 12 of user ubuntu.
+Sep 20 09:05:14 server sudo:   ubuntu : TTY=pts/0 ; PWD=/home/ubuntu ; USER=root ; COMMAND=/bin/systemctl status nginx
+Sep 20 09:12:30 server sshd[4250]: Accepted publickey for developer from 10.0.0.12 port 58912 ssh2: RSA SHA256:def456devkey
+Sep 20 09:15:00 server sudo:   developer : TTY=pts/1 ; PWD=/home/developer ; USER=root ; COMMAND=/usr/bin/docker ps
+Sep 20 09:30:00 server sshd[4012]: Received disconnect from 10.0.0.5 port 54122:11: disconnected by user
+Sep 20 09:30:01 server systemd-logind[900]: Session 12 of user ubuntu logged out.
+Sep 20 10:00:01 server sudo:   root : TTY=unknown ; PWD=/root ; USER=root ; COMMAND=/usr/bin/apt-get update

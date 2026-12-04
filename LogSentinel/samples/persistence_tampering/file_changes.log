@@ -1,0 +1,2 @@
+1789920020|2026-09-20 16:00:20|audit|FILE_MODIFIED|HIGH|root|local|0|Sensitive configuration file modified: /etc/crontab (md5 changed)
+1789920045|2026-09-20 16:00:45|audit|FILE_MODIFIED|HIGH|root|local|0|Suspicious executable created in temporary path: /tmp/.backdoor.sh

@@ -1,0 +1,47 @@
+2026-12-01T09:24:14-05:00 kali systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+2026-12-01T09:24:14-05:00 kali sshd[3454]: Server listening on 0.0.0.0 port 22.
+2026-12-01T09:24:14-05:00 kali sshd[3454]: Server listening on :: port 22.
+2026-12-01T09:24:14-05:00 kali systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+2026-12-01T09:29:15-05:00 kali sshd[3454]: Received signal 15; terminating.
+2026-12-01T09:29:15-05:00 kali systemd[1]: Stopping ssh.service - OpenBSD Secure Shell server...
+2026-12-01T09:29:15-05:00 kali systemd[1]: ssh.service: Deactivated successfully.
+2026-12-01T09:29:15-05:00 kali systemd[1]: Stopped ssh.service - OpenBSD Secure Shell server.
+-- Boot 8b6175e8d0014310a0a66dfc74b97824 --
+2026-12-01T09:33:27-05:00 kali systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+2026-12-01T09:33:27-05:00 kali sshd[638]: Server listening on 0.0.0.0 port 22.
+2026-12-01T09:33:27-05:00 kali sshd[638]: Server listening on :: port 22.
+2026-12-01T09:33:27-05:00 kali systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+2026-12-01T09:38:18-05:00 kali systemd[1]: Stopping ssh.service - OpenBSD Secure Shell server...
+2026-12-01T09:38:18-05:00 kali systemd[1]: ssh.service: Deactivated successfully.
+2026-12-01T09:38:18-05:00 kali systemd[1]: Stopped ssh.service - OpenBSD Secure Shell server.
+-- Boot a69c2f8445bd4c4f8de30c6d991ee766 --
+2026-12-01T10:03:51-05:00 kali systemd[1]: Starting ssh.service - OpenBSD Secure Shell server...
+2026-12-01T10:03:51-05:00 kali sshd[695]: Server listening on 0.0.0.0 port 22.
+2026-12-01T10:03:51-05:00 kali sshd[695]: Server listening on :: port 22.
+2026-12-01T10:03:51-05:00 kali systemd[1]: Started ssh.service - OpenBSD Secure Shell server.
+2026-12-01T10:08:47-05:00 kali sshd-session[3640]: Accepted password for labuser from 192.168.56.102 port 42826 ssh2
+2026-12-01T10:08:47-05:00 kali sshd-session[3640]: pam_unix(sshd:session): session opened for user labuser(uid=1001) by labuser(uid=0)
+2026-12-01T12:56:36-05:00 kali sshd-session[10645]: Accepted password for labuser from 192.168.56.102 port 52498 ssh2
+2026-12-01T12:56:36-05:00 kali sshd-session[10645]: pam_unix(sshd:session): session opened for user labuser(uid=1001) by labuser(uid=0)
+2026-12-01T12:57:05-05:00 kali unix_chkpwd[10998]: password check failed for user (labuser)
+2026-12-01T12:57:05-05:00 kali sshd-session[10892]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.56.101  user=labuser
+2026-12-01T12:57:07-05:00 kali sshd-session[10892]: Failed password for labuser from 192.168.56.101 port 47338 ssh2
+2026-12-01T12:57:17-05:00 kali sshd-session[10892]: Connection closed by authenticating user labuser 192.168.56.101 port 47338 [preauth]
+2026-12-01T13:01:30-05:00 kali sshd-session[13665]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.56.101  user=labuser
+2026-12-01T13:01:32-05:00 kali sshd-session[13665]: Failed password for labuser from 192.168.56.101 port 53964 ssh2
+2026-12-01T13:01:36-05:00 kali unix_chkpwd[13844]: password check failed for user (labuser)
+2026-12-01T13:01:38-05:00 kali sshd-session[13665]: Failed password for labuser from 192.168.56.101 port 53964 ssh2
+2026-12-01T13:01:52-05:00 kali sshd-session[13665]: Failed password for labuser from 192.168.56.101 port 53964 ssh2
+2026-12-01T13:01:53-05:00 kali sshd-session[13665]: Connection closed by authenticating user labuser 192.168.56.101 port 53964 [preauth]
+2026-12-01T13:01:53-05:00 kali sshd-session[13665]: PAM 2 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.56.101  user=labuser
+2026-12-01T13:18:00-05:00 kali sshd-session[21683]: Accepted password for labuser from 192.168.56.102 port 42458 ssh2
+2026-12-01T13:18:00-05:00 kali sshd-session[21683]: pam_unix(sshd:session): session opened for user labuser(uid=1001) by labuser(uid=0)
+2026-12-01T13:25:51-05:00 kali unix_chkpwd[26696]: password check failed for user (labuser)
+2026-12-01T13:25:51-05:00 kali sshd-session[26606]: pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.56.102  user=labuser
+2026-12-01T13:25:52-05:00 kali sshd-session[26606]: Failed password for labuser from 192.168.56.102 port 56966 ssh2
+2026-12-01T13:25:57-05:00 kali unix_chkpwd[26747]: password check failed for user (labuser)
+2026-12-01T13:25:59-05:00 kali sshd-session[26606]: Failed password for labuser from 192.168.56.102 port 56966 ssh2
+2026-12-01T13:26:07-05:00 kali unix_chkpwd[26820]: password check failed for user (labuser)
+2026-12-01T13:26:08-05:00 kali sshd-session[26606]: Failed password for labuser from 192.168.56.102 port 56966 ssh2
+2026-12-01T13:26:08-05:00 kali sshd-session[26606]: Connection closed by authenticating user labuser 192.168.56.102 port 56966 [preauth]
+2026-12-01T13:26:08-05:00 kali sshd-session[26606]: PAM 2 more authentication failures; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.56.102  user=labuser

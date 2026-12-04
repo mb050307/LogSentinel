@@ -1,0 +1,6 @@
+Sep 20 15:20:00 server sshd[13100]: Accepted password for guest from 192.168.1.180 port 52340 ssh2
+Sep 20 15:20:01 server systemd-logind[900]: New session 45 of user guest.
+Sep 20 15:20:10 server sudo:   guest : user NOT in sudoers ; TTY=pts/2 ; PWD=/home/guest ; USER=root ; COMMAND=/bin/bash
+Sep 20 15:20:18 server sudo:   guest : 1 incorrect password attempt ; TTY=pts/2 ; PWD=/home/guest ; USER=root ; COMMAND=/usr/bin/passwd root
+Sep 20 15:20:25 server sudo:   guest : 1 incorrect password attempt ; TTY=pts/2 ; PWD=/home/guest ; USER=root ; COMMAND=/bin/cat /etc/shadow
+Sep 20 15:20:30 server su[13210]: FAILED SU (to root) guest on pts/2

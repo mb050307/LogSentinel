@@ -1,0 +1,4 @@
+Sep 20 16:00:05 server sshd[14500]: Accepted password for sysadmin from 192.168.1.105 port 55102 ssh2
+Sep 20 16:00:06 server systemd-logind[900]: New session 50 of user sysadmin.
+Sep 20 16:00:15 server sudo:   sysadmin : TTY=pts/0 ; PWD=/home/sysadmin ; USER=root ; COMMAND=/bin/vi /etc/crontab
+Sep 20 16:00:40 server sudo:   sysadmin : TTY=pts/0 ; PWD=/home/sysadmin ; USER=root ; COMMAND=/bin/chmod +x /tmp/.backdoor.sh

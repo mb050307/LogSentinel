@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1789920020-001",
+  "generated_at": "2026-11-26T15:55:39Z",
+  "pattern": "PERSISTENCE_FILE_TAMPERING",
+  "rule_id": "RULE_003",
+  "rule_name": "PERSISTENCE_FILE_TAMPERING",
+  "mitre_attack_id": "T1053.003",
+  "primary_actor": "sysadmin",
+  "target_user": "root",
+  "duration_seconds": 40,
+  "risk_score": 100,
+  "severity": "CRITICAL",
+  "event_sources": ["auth", "audit"],
+  "score_breakdown": {
+    "base_weight": 75,
+    "velocity_multiplier": 1.00,
+    "root_multiplier": 1.30,
+    "multi_source_multiplier": 1.20,
+    "frequency_bonus": 0
+  },
+  "description": "Modification of critical system persistence files (crontab, sudoers, passwd, authorized_keys)",
+  "remediation": "Inspect file integrity via tripwire/debsums, diff against backups, terminate active sessions of modifying user",
+  "timeline": [
+    {
+      "epoch": 1789920005,
+      "timestamp": "2026-09-20 16:00:05",
+      "source": "auth",
+      "event_type": "SSH_SUCCESS",
+      "severity": "INFO",
+      "user": "sysadmin",
+      "src_ip": "192.168.1.105",
+      "pid": "14500",
+      "details": "Successful SSH login via password for user sysadmin from 192.168.1.105"
+    },
+    {
+      "epoch": 1789920006,
+      "timestamp": "2026-09-20 16:00:06",
+      "source": "auth",
+      "event_type": "SESSION_EVENT",
+      "severity": "INFO",
+      "user": "sysadmin",
+      "src_ip": "local",
+      "pid": "900",
+      "details": "systemd-logind[900]: New session 50 of user sysadmin."
+    },
+    {
+      "epoch": 1789920015,
+      "timestamp": "2026-09-20 16:00:15",
+      "source": "auth",
+      "event_type": "SUDO_COMMAND",
+      "severity": "NOTICE",
+      "user": "sysadmin",
+      "src_ip": "local",
+      "pid": "sudo",
+      "details": "Privileged sudo command executed by sysadmin: COMMAND=/bin/vi /etc/crontab"
+    },
+    {
+      "epoch": 1789920020,
+      "timestamp": "2026-09-20 16:00:20",
+      "source": "audit",
+      "event_type": "FILE_MODIFIED",
+      "severity": "HIGH",
+      "user": "root",
+      "src_ip": "local",
+      "pid": "0",
+      "details": "Sensitive configuration file modified: /etc/crontab (md5 changed)"
+    },
+    {
+      "epoch": 1789920040,
+      "timestamp": "2026-09-20 16:00:40",
+      "source": "auth",
+      "event_type": "SUDO_COMMAND",
+      "severity": "NOTICE",
+      "user": "sysadmin",
+      "src_ip": "local",
+      "pid": "sudo",
+      "details": "Privileged sudo command executed by sysadmin: COMMAND=/bin/chmod +x /tmp/.backdoor.sh"
+    },
+    {
+      "epoch": 1789920045,
+      "timestamp": "2026-09-20 16:00:45",
+      "source": "audit",
+      "event_type": "FILE_MODIFIED",
+      "severity": "HIGH",
+      "user": "root",
+      "src_ip": "local",
+      "pid": "0",
+      "details": "Suspicious executable created in temporary path: /tmp/.backdoor.sh"
+    }
+  ]
+}

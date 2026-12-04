@@ -1,0 +1,27 @@
+LOGSENTINEL INCIDENT SUMMARY: INC-1789920020-001
+========================================================================
+Generated At     : 2026-11-26 15:55:40 UTC
+Severity / Score : CRITICAL (100 / 100)
+Attack Pattern   : PERSISTENCE_FILE_TAMPERING (RULE_003)
+MITRE ATT&CK     : T1053.003 (PERSISTENCE_FILE_TAMPERING)
+Primary Actor    : sysadmin
+Target Account   : root
+Event Sources    : auth audit
+Duration         : 40 seconds
+
+Scoring Breakdown:
+  Base=75 | Velocity=1.00x | Root=1.30x | MultiSource=1.20x | FreqBonus=+0 -> 100/100
+
+Description:
+  Modification of critical system persistence files (crontab, sudoers, passwd, authorized_keys)
+
+Timeline:
+  #1 [2026-09-20 16:00:05] auth/SSH_SUCCESS user=sysadmin ip=192.168.1.105 pid=14500 | Successful SSH login via password for user sysadmin from 192.168.1.105
+  #2 [2026-09-20 16:00:06] auth/SESSION_EVENT user=sysadmin ip=local pid=900 | systemd-logind[900]: New session 50 of user sysadmin.
+  #3 [2026-09-20 16:00:15] auth/SUDO_COMMAND user=sysadmin ip=local pid=sudo | Privileged sudo command executed by sysadmin: COMMAND=/bin/vi /etc/crontab
+  #4 [2026-09-20 16:00:20] audit/FILE_MODIFIED user=root ip=local pid=0 | Sensitive configuration file modified: /etc/crontab (md5 changed)
+  #5 [2026-09-20 16:00:40] auth/SUDO_COMMAND user=sysadmin ip=local pid=sudo | Privileged sudo command executed by sysadmin: COMMAND=/bin/chmod +x /tmp/.backdoor.sh
+  #6 [2026-09-20 16:00:45] audit/FILE_MODIFIED user=root ip=local pid=0 | Suspicious executable created in temporary path: /tmp/.backdoor.sh
+
+Remediation:
+  Inspect file integrity via tripwire/debsums, diff against backups, terminate active sessions of modifying user

@@ -1,0 +1,29 @@
+LOGSENTINEL INCIDENT SUMMARY: INC-1789917610-001
+========================================================================
+Generated At     : 2026-11-26 15:55:39 UTC
+Severity / Score : CRITICAL (100 / 100)
+Attack Pattern   : PRIVILEGE_ESCALATION_SUDO_ABUSE (RULE_002)
+MITRE ATT&CK     : T1548.003 (PRIVILEGE_ESCALATION_SUDO_ABUSE)
+Primary Actor    : guest
+Target Account   : root
+Event Sources    : auth syslog
+Duration         : 30 seconds
+
+Scoring Breakdown:
+  Base=70 | Velocity=1.25x | Root=1.30x | MultiSource=1.20x | FreqBonus=+3 -> 100/100
+
+Description:
+  Repeated sudo authentication failures or unauthorized execution of privileged commands
+
+Timeline:
+  #1 [2026-09-20 15:20:00] auth/SSH_SUCCESS user=guest ip=192.168.1.180 pid=13100 | Successful SSH login via password for user guest from 192.168.1.180
+  #2 [2026-09-20 15:20:01] auth/SESSION_EVENT user=guest ip=local pid=900 | systemd-logind[900]: New session 45 of user guest.
+  #3 [2026-09-20 15:20:10] auth/SUDO_VIOLATION user=guest ip=local pid=sudo | Unauthorized privilege escalation attempt: user guest NOT in sudoers (COMMAND=/bin/bash)
+  #4 [2026-09-20 15:20:18] auth/SUDO_FAILED user=guest ip=local pid=sudo | Failed sudo authentication attempt by guest: COMMAND=/usr/bin/passwd root
+  #5 [2026-09-20 15:20:25] auth/SUDO_FAILED user=guest ip=local pid=sudo | Failed sudo authentication attempt by guest: COMMAND=/bin/cat /etc/shadow
+  #6 [2026-09-20 15:20:25] syslog/SUDO_AUTH_FAIL user=guest ip=local pid=13180 | PAM sudo authentication failure for user guest
+  #7 [2026-09-20 15:20:30] auth/SU_FAILED user=guest ip=local pid=13210 | Failed su attempt by user guest attempting to become root
+  #8 [2026-09-20 15:20:30] syslog/SU_AUTH_FAIL user=guest ip=local pid=13210 | PAM su authentication failure for user guest targeting guest
+
+Remediation:
+  Review user permissions in /etc/sudoers, inspect command history, suspend account pending review

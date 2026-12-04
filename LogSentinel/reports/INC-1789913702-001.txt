@@ -1,0 +1,27 @@
+LOGSENTINEL INCIDENT SUMMARY: INC-1789913702-001
+========================================================================
+Generated At     : 2026-11-26 16:07:42 UTC
+Severity / Score : CRITICAL (100 / 100)
+Attack Pattern   : SSH_BRUTE_FORCE_SUCCESS (RULE_001)
+MITRE ATT&CK     : T1110.001 (SSH_BRUTE_FORCE_SUCCESS)
+Primary Actor    : 198.51.100.42
+Target Account   : sysadmin
+Event Sources    : auth
+Duration         : 22 seconds
+
+Scoring Breakdown:
+  Base=80 | Velocity=1.25x | Root=1.00x | MultiSource=1.00x | FreqBonus=+6 -> 100/100
+
+Description:
+  Multiple failed SSH login attempts followed by successful authentication within correlation window
+
+Timeline:
+  #1 [2026-09-20 14:15:02] auth/SSH_FAILED user=admin ip=198.51.100.42 pid=12401 | Failed SSH password attempt for user admin from 198.51.100.42
+  #2 [2026-09-20 14:15:06] auth/SSH_FAILED user=test ip=198.51.100.42 pid=12403 | Failed SSH password attempt for user test from 198.51.100.42
+  #3 [2026-09-20 14:15:10] auth/SSH_FAILED user=root ip=198.51.100.42 pid=12405 | Failed SSH password attempt for user root from 198.51.100.42
+  #4 [2026-09-20 14:15:14] auth/SSH_FAILED user=sysadmin ip=198.51.100.42 pid=12408 | Failed SSH password attempt for user sysadmin from 198.51.100.42
+  #5 [2026-09-20 14:15:18] auth/SSH_FAILED user=sysadmin ip=198.51.100.42 pid=12411 | Failed SSH password attempt for user sysadmin from 198.51.100.42
+  #6 [2026-09-20 14:15:24] auth/SSH_SUCCESS user=sysadmin ip=198.51.100.42 pid=12415 | Successful SSH login via password for user sysadmin from 198.51.100.42
+
+Remediation:
+  Block attacking IP via iptables/UFW, rotate user password, audit SSH keys, enable fail2ban or SSH key-only auth

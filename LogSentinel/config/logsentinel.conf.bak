@@ -1,0 +1,66 @@
+# ==============================================================================
+# LOGSENTINEL: Configuration File
+# Framework: Linux-Based Security Event Correlation & Incident Detection
+# Course: Linux & Shell Programming (CSET-213)
+# ==============================================================================
+
+# --- System & Execution Paths ---
+LOGSENTINEL_ROOT="${LOGSENTINEL_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+CONFIG_DIR="${LOGSENTINEL_ROOT}/config"
+LIB_DIR="${LOGSENTINEL_ROOT}/lib"
+REPORTS_DIR="${LOGSENTINEL_ROOT}/reports"
+SAMPLES_DIR="${LOGSENTINEL_ROOT}/samples"
+TEMP_DIR="/tmp/logsentinel_${USER:-default}"
+
+# --- Live Log Source Locations (Ubuntu/Debian Defaults) ---
+AUTH_LOG_PATH="/var/log/auth.log"
+SYSLOG_PATH="/var/log/syslog"
+AUDIT_LOG_PATH="/var/log/audit/audit.log"
+SECURE_LOG_PATH="/var/log/secure"   # RHEL/CentOS fallback
+
+# --- Correlation Engine Parameters ---
+# Sliding correlation window in seconds (events within this window are evaluated together)
+CORRELATION_WINDOW_SECONDS=300
+
+# Maximum allowable time gap between consecutive attack steps in a chain (seconds)
+MAX_INCIDENT_GAP_SECONDS=120
+
+# Minimum failed SSH/login attempts to qualify as brute-force pattern
+BRUTE_FORCE_THRESHOLD=3
+
+# Time window (seconds) within which brute-force attempts must occur
+BRUTE_FORCE_WINDOW_SECONDS=60
+
+# Rapid command/sudo failure threshold
+SUDO_FAILURE_THRESHOLD=2
+
+# Sensitive directories to monitor for unauthorized tampering
+SENSITIVE_DIRS="/etc /root/.ssh /var/spool/cron /tmp /dev/shm"
+
+# Sensitive system files whose modification triggers elevated alerts
+SENSITIVE_FILES="/etc/passwd /etc/shadow /etc/sudoers /etc/crontab /root/.ssh/authorized_keys"
+
+# High-risk interactive shell binaries
+SUSPICIOUS_SHELLS="/bin/sh /bin/bash /bin/dash /bin/zsh /usr/bin/python /usr/bin/python3 /usr/bin/perl /bin/nc /usr/bin/nc"
+
+# System service accounts that should never spawn interactive shells
+SERVICE_ACCOUNTS="www-data nobody daemon systemd-resolve messagebus bin sys"
+
+# --- Risk Scoring & Thresholds ---
+# Tiers: 0-29: LOW | 30-59: MEDIUM | 60-84: HIGH | 85-100: CRITICAL
+ALERT_THRESHOLD=35           # Minimum score to generate an incident alert
+CRITICAL_THRESHOLD=85        # Minimum score for CRITICAL classification
+HIGH_THRESHOLD=60            # Minimum score for HIGH classification
+MEDIUM_THRESHOLD=35          # Minimum score for MEDIUM classification
+
+# Scoring Multipliers
+VELOCITY_MULTIPLIER="1.25"   # Applied if events occur in < 20 seconds
+ROOT_TARGET_MULTIPLIER="1.30"# Applied if root account is the target/actor
+MULTI_SOURCE_MULTIPLIER="1.20" # Applied if events span > 1 source (e.g. auth + process)
+
+# --- Reporting Options ---
+ENABLE_COLOR=1               # 1 = Colored ANSI terminal output, 0 = Plain
+GENERATE_MARKDOWN=1          # Generate .md incident report
+GENERATE_JSON=1              # Generate .json incident report
+GENERATE_TEXT=1              # Generate .txt summary report
+VERBOSE_OUTPUT=0             # 1 = Detailed debug log traces, 0 = Clean summary

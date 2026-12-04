@@ -1,0 +1,3 @@
+@echo off
+echo Starting LogSentinel SOC Dashboard...
+start "" "%~dp0web\index.html"

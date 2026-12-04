@@ -1,0 +1,27 @@
+INCIDENT_ID=INC-1789917610-001
+PATTERN=PRIVILEGE_ESCALATION_SUDO_ABUSE
+RULE_ID=RULE_002
+RULE_NAME=PRIVILEGE_ESCALATION_SUDO_ABUSE
+MITRE_ID=T1548.003
+PRIMARY_ACTOR=guest
+TARGET_USER=root
+TIME_SPAN_SECONDS=30
+EVENT_SOURCES=auth syslog
+BASE_WEIGHT=70
+VELOCITY_MULTIPLIER=1.25
+ROOT_MULTIPLIER=1.30
+MULTI_SOURCE_MULTIPLIER=1.20
+FREQUENCY_BONUS=3
+FINAL_SCORE=100
+FINAL_SEVERITY=CRITICAL
+DESCRIPTION=Repeated sudo authentication failures or unauthorized execution of privileged commands
+REMEDIATION=Review user permissions in /etc/sudoers, inspect command history, suspend account pending review
+---EVENTS---
+1789917600|2026-09-20 15:20:00|auth|SSH_SUCCESS|INFO|guest|192.168.1.180|13100|Successful SSH login via password for user guest from 192.168.1.180
+1789917601|2026-09-20 15:20:01|auth|SESSION_EVENT|INFO|guest|local|900|systemd-logind[900]: New session 45 of user guest.
+1789917610|2026-09-20 15:20:10|auth|SUDO_VIOLATION|HIGH|guest|local|sudo|Unauthorized privilege escalation attempt: user guest NOT in sudoers (COMMAND=/bin/bash)
+1789917618|2026-09-20 15:20:18|auth|SUDO_FAILED|WARNING|guest|local|sudo|Failed sudo authentication attempt by guest: COMMAND=/usr/bin/passwd root
+1789917625|2026-09-20 15:20:25|auth|SUDO_FAILED|WARNING|guest|local|sudo|Failed sudo authentication attempt by guest: COMMAND=/bin/cat /etc/shadow
+1789917625|2026-09-20 15:20:25|syslog|SUDO_AUTH_FAIL|WARNING|guest|local|13180|PAM sudo authentication failure for user guest
+1789917630|2026-09-20 15:20:30|auth|SU_FAILED|HIGH|guest|local|13210|Failed su attempt by user guest attempting to become root
+1789917630|2026-09-20 15:20:30|syslog|SU_AUTH_FAIL|WARNING|guest|local|13210|PAM su authentication failure for user guest targeting guest

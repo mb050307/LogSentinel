@@ -1,0 +1,279 @@
+// ==============================================================================
+// LOGSENTINEL: Bash JSON Report Consumer, Safe HTML Helpers & Math Sandbox
+// Architecture: Bash detection engine -> JSON reports -> JavaScript dashboard
+// Course: Linux & Shell Programming (CSET-213)
+// ==============================================================================
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeSeverity(sev) {
+  const allowed = new Set(["CRITICAL", "HIGH", "MEDIUM", "WARNING", "NOTICE", "INFO", "LOW"]);
+  const upper = String(sev || "INFO").toUpperCase();
+  return allowed.has(upper) ? upper : "INFO";
+}
+
+class LogSentinelReportLoader {
+  static getRuleMeta(ruleId) {
+    const rules = (window.LOGSENTINEL_DATA && window.LOGSENTINEL_DATA.rules) || [];
+    return rules.find(r => r.id === ruleId) || {
+      id: ruleId || "UNKNOWN",
+      name: "CUSTOM_DETECTION",
+      baseWeight: 50,
+      severity: "MEDIUM",
+      mitreId: "T1000",
+      mitreName: "Custom Detection",
+      tactic: "Detection",
+      description: "Pattern detected by LogSentinel Bash engine.",
+      remediation: "Investigate correlated event logs.",
+      scriptCmd: ""
+    };
+  }
+
+  static normalizeBashJsonReport(rawReport) {
+    // Supports native Bash report schema (lib/reporter.sh) as well as exported dashboard JSON
+    const r = rawReport && rawReport.incident ? rawReport.incident : rawReport;
+    if (!r || typeof r !== "object") {
+      throw new Error("Invalid report JSON object");
+    }
+
+    const ruleId = r.rule_id || "UNKNOWN";
+    const ruleMeta = this.getRuleMeta(ruleId);
+    const timeline = Array.isArray(r.timeline)
+      ? r.timeline
+      : (Array.isArray(r.correlated_events) ? r.correlated_events : []);
+
+    const events = timeline.map(ev => ({
+      epoch: Number(ev.epoch) || 0,
+      humanTime: String(ev.timestamp || ev.humanTime || "Unknown"),
+      source: String(ev.source || "generic"),
+      type: String(ev.event_type || ev.type || "EVENT"),
+      severity: sanitizeSeverity(ev.severity),
+      user: String(ev.user || "unknown"),
+      ip: String(ev.src_ip || ev.ip || "local"),
+      pid: String(ev.pid || "0"),
+      details: String(ev.details || "")
+    })).sort((a, b) => a.epoch - b.epoch);
+
+    const breakdown = r.score_breakdown || r.math_breakdown || {};
+    const distinctSources = Array.isArray(r.event_sources) && r.event_sources.length > 0
+      ? r.event_sources.map(String)
+      : (r.entities && Array.isArray(r.entities.sources)
+          ? r.entities.sources.map(String)
+          : Array.from(new Set(events.map(e => e.source))));
+
+    const failEvents = events.filter(e =>
+      ["SSH_FAILED", "SUDO_FAILED", "SUDO_VIOLATION", "SU_FAILED", "FIREWALL_BLOCK"].includes(e.type)
+    ).length;
+
+    const baseWeight = Number(breakdown.base_weight ?? ruleMeta.baseWeight) || 50;
+    const velocityMultiplier = Number(breakdown.velocity_multiplier ?? 1.0);
+    const rootMultiplier = Number(breakdown.root_multiplier ?? 1.0);
+    const multiSourceMultiplier = Number(breakdown.multi_source_multiplier ?? 1.0);
+    const frequencyBonus = Number(breakdown.frequency_bonus ?? 0);
+    const finalScore = Number(r.risk_score ?? r.score ?? 0);
+    const severity = sanitizeSeverity(r.severity || "LOW");
+
+    return {
+      incidentId: String(r.incident_id || r.id || "INC-UNKNOWN"),
+      generatedAt: String(r.generated_at || r.timestamp_generated || ""),
+      pattern: String(r.pattern || ruleMeta.name),
+      rule: Object.assign({}, ruleMeta, {
+        id: ruleId,
+        name: String(r.rule_name || ruleMeta.name),
+        mitreId: String(r.mitre_attack_id || (r.mitre_att_ck && r.mitre_att_ck.technique_id) || ruleMeta.mitreId),
+        description: String(r.description || ruleMeta.description),
+        remediation: String(r.remediation && typeof r.remediation === "string" ? r.remediation : (r.remediation && r.remediation.instructions) || ruleMeta.remediation)
+      }),
+      primaryActor: String(r.primary_actor || (r.entities && r.entities.primary_actor) || "unknown"),
+      targetUser: String(r.target_user || (r.entities && r.entities.target_user) || "unknown"),
+      startEpoch: events.length > 0 ? events[0].epoch : 0,
+      endEpoch: events.length > 0 ? events[events.length - 1].epoch : 0,
+      durationSeconds: Number(r.duration_seconds ?? (r.entities && r.entities.duration_seconds) ?? 0),
+      failCount: failEvents,
+      distinctSources,
+      baseWeight,
+      velocityMultiplier,
+      rootMultiplier,
+      multiSourceMultiplier,
+      frequencyBonus,
+      rawScore: (baseWeight * velocityMultiplier * rootMultiplier * multiSourceMultiplier) + frequencyBonus,
+      finalScore,
+      severity,
+      events
+    };
+  }
+
+  static async loadReports() {
+    // 1. Over HTTP/HTTPS, try fetching live JSON reports generated by Bash in /reports/
+    if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+      const candidateBases = ["/reports", "../reports"];
+      for (const base of candidateBases) {
+        try {
+          const res = await fetch(`${base}/reports_manifest.json`, { cache: "no-store" });
+          if (!res.ok) continue;
+          const manifest = await res.json();
+          const files = Array.isArray(manifest.reports) ? manifest.reports : [];
+          const loaded = [];
+          for (const fname of files) {
+            try {
+              const rRes = await fetch(`${base}/${encodeURIComponent(fname)}`, { cache: "no-store" });
+              if (rRes.ok) {
+                const jsonObj = await rRes.json();
+                loaded.push(this.normalizeBashJsonReport(jsonObj));
+              }
+            } catch (_) {
+              // Skip unreadable individual report
+            }
+          }
+          return {
+            sourceLabel: `Live HTTP (${base}/reports_manifest.json)`,
+            reports: loaded.sort((a, b) => b.finalScore - a.finalScore || a.incidentId.localeCompare(b.incidentId))
+          };
+        } catch (_) {
+          // Try next base path or fallback
+        }
+      }
+    }
+
+    // 2. Fallback for file:// (open_dashboard.bat / direct HTML open): read Bash-generated feed
+    const embedded = Array.isArray(window.LOGSENTINEL_BASH_REPORTS) ? window.LOGSENTINEL_BASH_REPORTS : [];
+    const normalized = embedded.map(item => this.normalizeBashJsonReport(item));
+    return {
+      sourceLabel: "Bash Report Feed (web/generated_reports.js)",
+      reports: normalized.sort((a, b) => b.finalScore - a.finalScore || a.incidentId.localeCompare(b.incidentId))
+    };
+  }
+}
+
+class LogSentinelScoreMath {
+  static calculate(base, duration, fails, isRoot, isMultiSource, config = {}) {
+    const cfg = Object.assign({}, (window.LOGSENTINEL_DATA && window.LOGSENTINEL_DATA.defaultConfig) || {}, config);
+    const velWin = cfg.velocityWindow || 30;
+    const velMult = (duration > 0 && duration <= velWin) ? (cfg.velocityMultiplier || 1.25) : 1.0;
+    const rootMult = isRoot ? (cfg.rootMultiplier || 1.30) : 1.0;
+    const multiMult = isMultiSource ? (cfg.multiSourceMultiplier || 1.20) : 1.0;
+    let freqBonus = fails > 3 ? (fails - 3) * (cfg.frequencyBonusStep || 3) : 0;
+    const cap = cfg.frequencyBonusCap || 15;
+    if (freqBonus > cap) freqBonus = cap;
+
+    const raw = (base * velMult * rootMult * multiMult) + freqBonus;
+    const finalScore = Math.min(100, Math.max(0, Math.round(raw)));
+    let severity = "LOW";
+    if (finalScore >= (cfg.thresholds?.critical ?? 85)) severity = "CRITICAL";
+    else if (finalScore >= (cfg.thresholds?.high ?? 60)) severity = "HIGH";
+    else if (finalScore >= (cfg.thresholds?.medium ?? 35)) severity = "MEDIUM";
+
+    return { velMult, rootMult, multiMult, freqBonus, raw, finalScore, severity };
+  }
+}
+
+class LogSentinelReporter {
+  static generateMarkdownReport(scored) {
+    const rule = scored.rule;
+    const now = new Date().toISOString().replace("T", " ").substring(0, 19);
+
+    return `# LOGSENTINEL SECURITY INCIDENT REPORT: ${scored.incidentId}
+
+> **Linux-Based Automated Security Event Correlation & Incident Detection Framework**  
+> Developed for **Linux & Shell Programming (CSET-213)** — Academic Year 2025-26  
+> **School of Computer Science Engineering & Technology, Bennett University**  
+> Generated on: \`${now} UTC\`
+
+---
+
+## 1. Executive Incident Summary
+
+| Field | Value |
+| :--- | :--- |
+| **Incident Identifier** | \`${scored.incidentId}\` |
+| **Computed Risk Score** | **${scored.finalScore} / 100** [**${scored.severity}**] |
+| **Triggered Detection Rule** | \`${rule.id}: ${rule.name}\` |
+| **MITRE ATT&CK Mapping** | \`${rule.mitreId}\` (${rule.mitreName || "Tactic: " + rule.tactic}) |
+| **Primary Attacker / Actor** | \`${scored.primaryActor}\` |
+| **Target User Account** | \`${scored.targetUser}\` |
+| **Incident Duration** | **${scored.durationSeconds} seconds** |
+| **Corroborating Event Sources**| \`${scored.distinctSources.join(", ")}\` (${scored.events.length} events correlated) |
+
+---
+
+## 2. Explainable Risk Score Breakdown Matrix
+
+Risk Score = min(100, (BaseWeight x VelocityMultiplier x TargetMultiplier x MultiSourceMultiplier) + FrequencyBonus)
+
+- **Base Rule Weight:** \`+${scored.baseWeight} pts\` (\`${rule.id}\`)
+- **Temporal Velocity Multiplier:** \`${scored.velocityMultiplier.toFixed(2)}x\` (Duration: \`${scored.durationSeconds}s\`)
+- **Target Account Multiplier:** \`${scored.rootMultiplier.toFixed(2)}x\` (Target: \`${scored.targetUser}\`)
+- **Multi-Source Corroboration:** \`${scored.multiSourceMultiplier.toFixed(2)}x\` (Sources: \`${scored.distinctSources.join(", ")}\`)
+- **Frequency Burst Bonus:** \`+${scored.frequencyBonus} pts\`
+- **Final Computed Score:** **${scored.finalScore} / 100 [${scored.severity}]**
+
+---
+
+## 3. Reconstructed Incident Timeline
+
+| Step | Timestamp | Source | Type | Actor / Target | Evidence Summary |
+| :-: | :--- | :-: | :-: | :-: | :--- |
+${scored.events.map((e, idx) => `| **#${idx + 1}** | \`${e.humanTime}\` | \`${e.source}\` | \`${e.type}\` | \`${e.ip !== "local" ? e.ip : e.user}\` | ${String(e.details).replace(/\|/g, ";")} |`).join("\n")}
+
+---
+
+## 4. Recommended Security Remediation Playbook
+
+- ${rule.remediation}
+
+---
+*Report formatted from LogSentinel Bash JSON output (CSET-213).*
+`;
+  }
+
+  static generateJsonReport(scored) {
+    return JSON.stringify({
+      schema_version: "1.0",
+      incident_id: scored.incidentId,
+      generated_at: scored.generatedAt || new Date().toISOString(),
+      pattern: scored.pattern,
+      rule_id: scored.rule.id,
+      rule_name: scored.rule.name,
+      mitre_attack_id: scored.rule.mitreId,
+      primary_actor: scored.primaryActor,
+      target_user: scored.targetUser,
+      duration_seconds: scored.durationSeconds,
+      risk_score: scored.finalScore,
+      severity: scored.severity,
+      event_sources: scored.distinctSources,
+      score_breakdown: {
+        base_weight: scored.baseWeight,
+        velocity_multiplier: scored.velocityMultiplier,
+        root_multiplier: scored.rootMultiplier,
+        multi_source_multiplier: scored.multiSourceMultiplier,
+        frequency_bonus: scored.frequencyBonus
+      },
+      description: scored.rule.description,
+      remediation: scored.rule.remediation,
+      timeline: scored.events.map(e => ({
+        epoch: e.epoch,
+        timestamp: e.humanTime,
+        source: e.source,
+        event_type: e.type,
+        severity: e.severity,
+        user: e.user,
+        src_ip: e.ip,
+        pid: e.pid,
+        details: e.details
+      }))
+    }, null, 2);
+  }
+}
+
+window.escapeHtml = escapeHtml;
+window.sanitizeSeverity = sanitizeSeverity;
+window.LogSentinelReportLoader = LogSentinelReportLoader;
+window.LogSentinelScoreMath = LogSentinelScoreMath;
+window.LogSentinelReporter = LogSentinelReporter;

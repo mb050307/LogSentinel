@@ -1,0 +1,2 @@
+Sep 20 17:10:15 server nginx[2400]: 203.0.113.88 - - [20/Sep/2026:17:10:15 +0000] "POST /api/upload.php HTTP/1.1" 200 452 "-" "python-requests/2.28"
+Sep 20 17:10:18 server kernel: [UFW BLOCK] IN=eth0 OUT= MAC=... SRC=203.0.113.88 DST=192.168.1.10 PROTO=TCP SPT=59124 DPT=8080

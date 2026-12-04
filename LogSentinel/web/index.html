@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LogSentinel: Linux Security Event Correlation & Incident Detection</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Top SOC Header -->
+  <header class="app-header">
+    <div class="brand-wrapper">
+      <div class="logo-radar">
+        <div class="radar-dot"></div>
+      </div>
+      <div>
+        <div class="brand-title">LOG<span>SENTINEL</span> <span style="font-size: 0.65rem; background: rgba(0, 255, 157, 0.15); color: var(--accent-green); padding: 0.15rem 0.4rem; border-radius: 4px; border: 1px solid rgba(0, 255, 157, 0.3);">v1.0.0</span></div>
+        <div class="brand-subtitle">Linux-Based Security Event Correlation & Incident Detection Framework | CSET-213</div>
+      </div>
+    </div>
+
+    <!-- SOC Live Status -->
+    <div class="soc-status-strip">
+      <div class="status-pill">
+        <span class="status-indicator-dot"></span>
+        <span>ENGINE: <strong style="color: var(--accent-green);">BASH → JSON</strong></span>
+      </div>
+      <div class="status-pill status-pill-host">
+        <span>FEED: <strong id="report-source-label" style="color: #fff;">Initializing...</strong></span>
+      </div>
+      <div class="status-pill">
+        <span>WINDOW: <strong style="color: var(--accent-cyan);">300s</strong> (Gap: 120s)</span>
+      </div>
+    </div>
+
+    <!-- Header Quick Actions -->
+    <div class="header-actions">
+      <input type="file" id="input-import-json" accept=".json" multiple style="display: none;">
+      <button class="btn btn-secondary btn-sm" id="btn-import-json">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import .JSON
+      </button>
+      <button class="btn btn-secondary btn-sm" onclick="window.app.switchTab('terminal')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+        CLI Inspector
+      </button>
+      <button class="btn btn-secondary btn-sm" onclick="window.app.switchTab('academic')">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        CSET-213 Project
+      </button>
+      <button class="btn btn-primary btn-sm" id="btn-refresh-reports">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        Refresh Bash Reports
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs Strip -->
+  <nav class="tabs-navigation">
+    <button class="tab-btn active" data-tab="soc">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      SOC Operations
+    </button>
+    <button class="tab-btn" data-tab="normalizer">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      Log Normalizer (9-Col)
+      <span class="tab-badge" id="normalized-event-count">0</span>
+    </button>
+    <button class="tab-btn" data-tab="timeline">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      Incident Timeline
+    </button>
+    <button class="tab-btn" data-tab="risk">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+      Explainable Risk Matrix
+    </button>
+    <button class="tab-btn" data-tab="scenarios">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+      Evaluation Scenarios (5)
+    </button>
+    <button class="tab-btn" data-tab="crafter">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      Attack Crafter
+    </button>
+    <button class="tab-btn" data-tab="rules">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Rules & MITRE
+    </button>
+    <button class="tab-btn" data-tab="terminal">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      Shell & Terminal
+    </button>
+    <button class="tab-btn" data-tab="report">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      Security Incident Report
+    </button>
+    <button class="tab-btn" data-tab="academic">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      Academic Scope & Gantt
+    </button>
+  </nav>
+
+  <!-- Main Viewports Container -->
+  <main class="main-content">
+
+    <!-- ==================== TAB 1: SOC OPERATIONS ==================== -->
+    <section class="tab-panel active" id="panel-soc">
+      <!-- SOC Quick Stats Grid -->
+      <div class="soc-overview-grid">
+        <div class="stat-card">
+          <div class="stat-icon green">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-total-events">0</div>
+            <div class="stat-label">Events Processed</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon red">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-active-incidents">0</div>
+            <div class="stat-label">Correlated Incidents</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon amber">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-critical-count">0</div>
+            <div class="stat-label">High / Critical Alerts</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon cyan">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          </div>
+          <div>
+            <div class="stat-value" id="stat-top-score">0/100</div>
+            <div class="stat-label">Peak Risk Score</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dashboard Split Layout -->
+      <div class="dashboard-grid">
+        <!-- Left Column: Live Ingestion Stream & Playback -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Live Heterogeneous Event Ingestion Stream
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <select class="form-control" id="select-stream-speed" style="padding: 0.2rem 0.5rem; font-size: 0.75rem; width: auto;">
+                <option value="1">1x Speed</option>
+                <option value="2">2x Speed</option>
+                <option value="5">5x Speed</option>
+              </select>
+              <button class="btn btn-secondary btn-sm" id="btn-stream-play">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                Play
+              </button>
+              <button class="btn btn-secondary btn-sm" id="btn-stream-reset">Reset</button>
+            </div>
+          </div>
+          <div class="stream-box" id="live-stream-box">
+            <!-- Populated dynamically -->
+          </div>
+          <div style="margin-top: 0.75rem; font-size: 0.72rem; color: var(--text-muted); display: flex; justify-content: space-between;">
+            <span>Sliding Correlation Window: 300s | Max Inter-Event Gap: 120s</span>
+            <span>AWK/Bash Streaming Pipeline</span>
+          </div>
+        </div>
+
+        <!-- Right Column: Incident Queue & Quick Inspection -->
+        <div>
+          <div class="card" style="margin-bottom: 1.25rem;">
+            <div class="card-header">
+              <div class="card-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Correlated Candidate Incidents
+              </div>
+              <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">Click an incident to inspect</span>
+            </div>
+            <div id="incident-feed-list" style="max-height: 220px; overflow-y: auto;">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Selected Incident Quick Inspection Card -->
+          <div class="incident-detail-panel" id="selected-incident-card">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LOG NORMALIZER ==================== -->
+    <section class="tab-panel" id="panel-normalizer">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Bash Pipeline Input & JSON Report Import
+          </div>
+          <div style="display: flex; gap: 0.5rem;">
+            <button class="btn btn-secondary btn-sm" id="btn-trigger-json-import">Import Bash .JSON</button>
+            <button class="btn btn-primary btn-sm" id="btn-show-all-events">Show All Loaded Incidents</button>
+          </div>
+        </div>
+        <p style="font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 0.75rem;">
+          Normalized events below are loaded directly from JSON reports generated by the GNU Bash / AWK pipeline (<code>./bin/logsentinel</code>). Raw scenario logs for reference:
+        </p>
+        <textarea class="form-control" id="raw-log-input" readonly placeholder="Select a scenario or import a Bash JSON report..."></textarea>
+      </div>
+
+      <!-- Normalized 9-Column Table -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+            Normalized Event Stream Table (Standard 9-Column Schema)
+          </div>
+          <div style="display: flex; gap: 0.75rem; align-items: center;">
+            <input type="text" class="form-control" id="filter-table-search" placeholder="Search events..." style="width: 180px; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+            <select class="form-control" id="filter-table-source" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+              <option value="ALL">All Sources</option>
+              <option value="auth">auth</option>
+              <option value="syslog">syslog</option>
+              <option value="audit">audit</option>
+              <option value="process">process</option>
+              <option value="network">network</option>
+              <option value="generic">generic</option>
+            </select>
+            <select class="form-control" id="filter-table-severity" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+              <option value="ALL">All Severities</option>
+              <option value="CRITICAL">CRITICAL</option>
+              <option value="HIGH">HIGH</option>
+              <option value="MEDIUM">MEDIUM</option>
+              <option value="WARNING">WARNING</option>
+              <option value="NOTICE">NOTICE</option>
+              <option value="INFO">INFO</option>
+              <option value="LOW">LOW</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="sentinel-table">
+            <thead>
+              <tr>
+                <th>EPOCH</th>
+                <th>TIMESTAMP (HUMAN)</th>
+                <th>SOURCE</th>
+                <th>EVENT_TYPE</th>
+                <th>SEVERITY</th>
+                <th>USER</th>
+                <th>SRC_IP</th>
+                <th>PID</th>
+                <th>PARSED DETAILS</th>
+              </tr>
+            </thead>
+            <tbody id="normalized-table-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: INCIDENT TIMELINE ==================== -->
+    <section class="tab-panel" id="panel-timeline">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            Attack Progression Chain
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">Multi-stage Adversary State Transitions</span>
+        </div>
+        <div class="attack-chain-flow" id="attack-chain-flow">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            Chronological Forensic Event Reconstruction
+          </div>
+          <span style="font-size: 0.75rem; color: var(--accent-cyan); font-family: var(--font-mono);">Sliding Window Correlation Graph</span>
+        </div>
+        <div class="timeline-container" id="timeline-swimlane">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EXPLAINABLE RISK SCORE ==================== -->
+    <section class="tab-panel" id="panel-risk">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+            Mathematical Explainable Risk Scoring Engine
+          </div>
+          <span class="badge badge-low">100% Explainable (No Black-Box ML)</span>
+        </div>
+        
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1rem;">
+          In contrast to opaque machine-learning models, LogSentinel implements a transparent mathematical scoring function with configurable multipliers and additive bonuses. System administrators can directly audit the exact contribution of each factor.
+        </p>
+
+        <div class="formula-display">
+          Risk Score = min(100, (BaseWeight × VelocityMultiplier × RootMultiplier × MultiSourceMultiplier) + FrequencyBonus)
+        </div>
+
+        <div class="math-grid">
+          <div class="math-factor">
+            <div class="math-factor-name">Base Rule Weight</div>
+            <div class="math-factor-val" id="math-val-base">+80 pts</div>
+            <div class="math-factor-desc">Defined per detection rule in <code>rules.conf</code></div>
+          </div>
+          <div class="math-factor">
+            <div class="math-factor-name">Temporal Velocity</div>
+            <div class="math-factor-val" id="math-val-vel">1.25x</div>
+            <div class="math-factor-desc">Elevates rapid attack chains (≤ 30s)</div>
+          </div>
+          <div class="math-factor">
+            <div class="math-factor-name">Root Target Factor</div>
+            <div class="math-factor-val" id="math-val-root">1.00x</div>
+            <div class="math-factor-desc">1.30x if target account is <code>root</code></div>
+          </div>
+          <div class="math-factor">
+            <div class="math-factor-name">Cross-Source Corroboration</div>
+            <div class="math-factor-val" id="math-val-multisrc">1.00x</div>
+            <div class="math-factor-desc">1.20x if multiple distinct log sources correlate</div>
+          </div>
+          <div class="math-factor">
+            <div class="math-factor-name">Burst Frequency Bonus</div>
+            <div class="math-factor-val" id="math-val-freq">+6 pts</div>
+            <div class="math-factor-desc">+3 pts per failed attempt beyond threshold (max +15)</div>
+          </div>
+          <div class="math-factor" style="border-color: var(--accent-red); background: rgba(239, 68, 68, 0.08);">
+            <div class="math-factor-name" style="color: #fca5a5;">Final Computed Score</div>
+            <div class="math-factor-val" id="math-val-final" style="color: var(--accent-red);">100 / 100</div>
+            <div class="math-factor-desc">Evaluated risk tier: <strong>CRITICAL</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Scoring Sandbox -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Interactive Sensitivity Sandbox
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Adjust variables to observe real-time risk calculation</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-top: 1rem;">
+          <div class="form-group">
+            <label class="form-label">Base Rule Weight: <span id="sandbox-base-val" style="color: var(--accent-green);">80 pts</span></label>
+            <input type="range" class="form-control" id="sandbox-base" min="30" max="100" value="80" step="5">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Attack Duration (Δt): <span id="sandbox-duration-val" style="color: var(--accent-cyan);">22s</span></label>
+            <input type="range" class="form-control" id="sandbox-duration" min="5" max="180" value="22" step="1">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Authentication Failures: <span id="sandbox-fails-val" style="color: var(--accent-amber);">5</span></label>
+            <input type="range" class="form-control" id="sandbox-fails" min="0" max="15" value="5" step="1">
+          </div>
+          <div class="form-group" style="display: flex; flex-direction: column; gap: 0.5rem; justify-content: center;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer;">
+              <input type="checkbox" id="sandbox-root"> Target is <code>root</code> (+30% multiplier)
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; cursor: pointer;">
+              <input type="checkbox" id="sandbox-multisrc"> Multi-Source Corroborated (+20% multiplier)
+            </label>
+          </div>
+        </div>
+
+        <div style="margin-top: 1.25rem; padding: 1rem; background: #070b12; border-radius: var(--radius-sm); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+          <span style="font-weight: 700; color: #fff;">Sandbox Output Risk Score:</span>
+          <span style="font-size: 1.5rem; font-weight: 900; font-family: var(--font-mono);" id="sandbox-result-score">100 / 100</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: EVALUATION SCENARIOS ==================== -->
+    <section class="tab-panel" id="panel-scenarios">
+      <div style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h2 style="font-size: 1.2rem; font-weight: 800; color: #fff;">Controlled Test Scenarios Suite</h2>
+          <p style="font-size: 0.8rem; color: var(--text-secondary);">Benchmark scenarios evaluated by the GNU Bash pipeline (<code>./tests/run_all_tests.sh</code>), matched against loaded Bash JSON reports.</p>
+        </div>
+        <button class="btn btn-primary" id="btn-scenarios-refresh">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          Sync with Bash Reports
+        </button>
+      </div>
+
+      <div class="scenario-grid" id="scenarios-card-grid">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: ATTACK CRAFTER ==================== -->
+    <section class="tab-panel" id="panel-crafter">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Synthetic Event Generator for Bash Pipeline Testing
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">Generate standardized test events for <code>./bin/logsentinel analyze</code></span>
+        </div>
+
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Build synthetic 9-column test events and export them as a controlled input file to evaluate with the GNU Bash detection engine:
+        </p>
+
+        <form id="form-crafter">
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem;">
+            <div class="form-group">
+              <label class="form-label">Event Source</label>
+              <select class="form-control" id="craft-source">
+                <option value="auth">auth (/var/log/auth.log)</option>
+                <option value="syslog">syslog (/var/log/syslog)</option>
+                <option value="audit">audit (/var/log/audit/audit.log)</option>
+                <option value="process">process (ps snapshot)</option>
+                <option value="network">network (ss snapshot)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Event Type</label>
+              <select class="form-control" id="craft-type">
+                <option value="SSH_FAILED">SSH_FAILED (Failed password attempt)</option>
+                <option value="SSH_SUCCESS">SSH_SUCCESS (Successful login)</option>
+                <option value="SUDO_VIOLATION">SUDO_VIOLATION (user not in sudoers)</option>
+                <option value="SUDO_FAILED">SUDO_FAILED (incorrect sudo password)</option>
+                <option value="FILE_MODIFIED">FILE_MODIFIED (tampered system file)</option>
+                <option value="REVERSE_SHELL">REVERSE_SHELL (interactive shell socket)</option>
+                <option value="SUSPICIOUS_EXEC">SUSPICIOUS_EXEC (execution in /tmp)</option>
+                <option value="FIREWALL_BLOCK">FIREWALL_BLOCK (dropped inbound packet)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Actor Username</label>
+              <input type="text" class="form-control" id="craft-user" value="intruder">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Source IP Address</label>
+              <input type="text" class="form-control" id="craft-ip" value="198.51.100.99">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Event Details / Message</label>
+            <input type="text" class="form-control" id="craft-details" value="Synthetic adversary action crafted for Bash evaluation">
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-bottom: 1rem;">
+            <button type="button" class="btn btn-secondary" id="btn-crafter-clear">Clear Buffer</button>
+            <button type="submit" class="btn btn-primary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Append 9-Col Event
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-crafter-download">Download .dump</button>
+          </div>
+        </form>
+
+        <div class="form-group" style="margin-bottom: 0;">
+          <label class="form-label">Generated State Dump Buffer (run with <code>./bin/logsentinel analyze --state crafted.dump --no-live</code>):</label>
+          <textarea class="form-control" id="crafter-output-buffer" readonly placeholder="Crafted 9-column events will appear here..."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 7: DETECTION RULES ==================== -->
+    <section class="tab-panel" id="panel-rules">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Predefined Detection Rules & MITRE ATT&CK Matrix
+          </div>
+          <span style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">Source: config/rules.conf</span>
+        </div>
+
+        <div class="table-responsive">
+          <table class="sentinel-table">
+            <thead>
+              <tr>
+                <th>RULE_ID</th>
+                <th>RULE_NAME</th>
+                <th>SEVERITY</th>
+                <th>WEIGHT</th>
+                <th>MITRE ATT&CK</th>
+                <th>DESCRIPTION</th>
+                <th>REMEDIATION ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="rules-matrix-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 8: TERMINAL EMULATOR ==================== -->
+    <section class="tab-panel" id="panel-terminal">
+      <div class="terminal-window">
+        <div class="terminal-titlebar">
+          <div class="terminal-buttons">
+            <div class="terminal-circle circle-red"></div>
+            <div class="terminal-circle circle-yellow"></div>
+            <div class="terminal-circle circle-green"></div>
+          </div>
+          <div class="terminal-title">bash — logsentinel@bennett-sec-lab: ~/LogSentinel</div>
+          <div></div>
+        </div>
+
+        <div class="terminal-body" id="terminal-output-body">
+          <!-- Terminal lines output here -->
+        </div>
+
+        <div class="terminal-prompt-line" style="padding: 0 1rem 0.75rem 1rem;">
+          <span class="terminal-prompt-prefix">logsentinel@report-viewer:~$</span>
+          <input type="text" class="terminal-input" id="terminal-cmd-input" placeholder="Type command (e.g. ./bin/logsentinel report, status, help)..." autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="terminal-quick-bar">
+          <span style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Quick Commands:</span>
+          <span class="terminal-pill" data-cmd="./bin/logsentinel report">./bin/logsentinel report</span>
+          <span class="terminal-pill" data-cmd="./bin/logsentinel status">./bin/logsentinel status</span>
+          <span class="terminal-pill" data-cmd="cat config/rules.conf">cat config/rules.conf</span>
+          <span class="terminal-pill" data-cmd="help">help</span>
+          <span class="terminal-pill" data-cmd="clear">clear</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 9: SECURITY REPORT ==================== -->
+    <section class="tab-panel" id="panel-report">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <div>
+          <h2 style="font-size: 1.2rem; font-weight: 800; color: #fff;">Automated Security Incident Report</h2>
+          <p style="font-size: 0.8rem; color: var(--text-secondary);">Formal structured audit report automatically generated by LogSentinel reporting engine.</p>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn btn-secondary btn-sm" id="btn-copy-report">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Copy Markdown
+          </button>
+          <button class="btn btn-secondary btn-sm" id="btn-export-md">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download .MD
+          </button>
+          <button class="btn btn-secondary btn-sm" id="btn-export-json">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download .JSON
+          </button>
+          <button class="btn btn-primary btn-sm" id="btn-export-print">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            Print / Save PDF
+          </button>
+        </div>
+      </div>
+
+      <div id="report-view-container">
+        <!-- Rendered Markdown Report -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 10: ACADEMIC SCOPE & GANTT ==================== -->
+    <section class="tab-panel" id="panel-academic">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Academic Attribution & Course Fulfillment
+          </div>
+          <span class="badge badge-low">CSET-213 Verified</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+          <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Course</div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: #fff;">Linux & Shell Programming (CSET-213)</div>
+            <div style="font-size: 0.75rem; color: var(--accent-green); margin-top: 0.25rem;">Academic Year 2025-26 (Odd Semester)</div>
+          </div>
+
+          <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Institution</div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: #fff;">Bennett University (The Times Group)</div>
+            <div style="font-size: 0.75rem; color: var(--text-secondary); margin-top: 0.25rem;">School of Computer Science Engineering & Technology</div>
+          </div>
+
+          <div style="background: var(--bg-tertiary); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);">
+            <div style="font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase;">Supervision</div>
+            <div style="font-size: 0.95rem; font-weight: 700; color: #fff;">Nitin Shukla</div>
+            <div style="font-size: 0.75rem; color: var(--accent-cyan); margin-top: 0.25rem;">Assistant Professor</div>
+          </div>
+        </div>
+
+        <h3 style="font-size: 1rem; font-weight: 700; color: #fff; margin-bottom: 0.75rem;">Status of 3 Quantified Project Objectives:</h3>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <div style="background: rgba(0, 255, 157, 0.05); border: 1px solid rgba(0, 255, 157, 0.2); padding: 0.75rem 1rem; border-radius: var(--radius-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+              <strong style="color: #fff; font-size: 0.85rem;">Objective 1: Multi-Source Event Ingestion Framework</strong>
+              <span class="badge badge-low">ACHIEVED (100%)</span>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-secondary);">
+              Bash & AWK normalization pipeline capable of ingesting from <strong>5 distinct Linux sources</strong> (<code>auth.log</code>, <code>syslog</code>, <code>audit.log</code>, <code>ps</code> process table, and <code>ss</code> network sockets) into uniform 9-column schema.
+            </p>
+          </div>
+
+          <div style="background: rgba(0, 255, 157, 0.05); border: 1px solid rgba(0, 255, 157, 0.2); padding: 0.75rem 1rem; border-radius: var(--radius-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+              <strong style="color: #fff; font-size: 0.85rem;">Objective 2: Temporal Correlation & Weighted Risk Scoring</strong>
+              <span class="badge badge-low">ACHIEVED (100%)</span>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-secondary);">
+              Sliding-window correlation engine detecting <strong>7 predefined suspicious patterns</strong> within configurable temporal windows (300s window, 120s max gap) with explainable mathematical multipliers.
+            </p>
+          </div>
+
+          <div style="background: rgba(0, 255, 157, 0.05); border: 1px solid rgba(0, 255, 157, 0.2); padding: 0.75rem 1rem; border-radius: var(--radius-sm);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
+              <strong style="color: #fff; font-size: 0.85rem;">Objective 3: Automated Incident Reporting & 5 Controlled Evaluations</strong>
+              <span class="badge badge-low">ACHIEVED (100%)</span>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--text-secondary);">
+              Reconstructs chronological timelines, generates Markdown/JSON reports, and rigorously evaluated across <strong>5 controlled test scenarios</strong> (0% false positives, 100% true positive detection).
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Gantt Chart Schedule -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            8-Week Project Implementation Schedule (Gantt Chart)
+          </div>
+          <span style="font-size: 0.75rem; color: var(--accent-green); font-family: var(--font-mono);">All 8 Milestone Weeks Complete</span>
+        </div>
+        <div class="table-responsive" id="gantt-chart-table">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="data.js"></script>
+  <script src="generated_reports.js"></script>
+  <script src="engine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

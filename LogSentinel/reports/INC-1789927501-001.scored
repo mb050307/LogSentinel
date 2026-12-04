@@ -1,0 +1,25 @@
+INCIDENT_ID=INC-1789927501-001
+PATTERN=REPEATED_AUTH_BURST
+RULE_ID=RULE_005
+RULE_NAME=REPEATED_AUTH_BURST
+MITRE_ID=T1110.003
+PRIMARY_ACTOR=203.0.113.77
+TARGET_USER=multiple
+TIME_SPAN_SECONDS=20
+EVENT_SOURCES=auth
+BASE_WEIGHT=45
+VELOCITY_MULTIPLIER=1.25
+ROOT_MULTIPLIER=1.00
+MULTI_SOURCE_MULTIPLIER=1.00
+FREQUENCY_BONUS=9
+FINAL_SCORE=65
+FINAL_SEVERITY=HIGH
+DESCRIPTION=Burst of failed login attempts from a single IP exceeding threshold without success
+REMEDIATION=Enforce rate limiting on SSH port, add source IP to temporary firewall blocklist
+---EVENTS---
+1789927501|2026-09-20 18:05:01|auth|SSH_FAILED|WARNING|admin|203.0.113.77|16101|Failed SSH password attempt for user admin from 203.0.113.77
+1789927505|2026-09-20 18:05:05|auth|SSH_FAILED|WARNING|oracle|203.0.113.77|16103|Failed SSH password attempt for user oracle from 203.0.113.77
+1789927509|2026-09-20 18:05:09|auth|SSH_FAILED|WARNING|root|203.0.113.77|16105|Failed SSH password attempt for user root from 203.0.113.77
+1789927513|2026-09-20 18:05:13|auth|SSH_FAILED|WARNING|postgres|203.0.113.77|16107|Failed SSH password attempt for user postgres from 203.0.113.77
+1789927517|2026-09-20 18:05:17|auth|SSH_FAILED|WARNING|deploy|203.0.113.77|16109|Failed SSH password attempt for user deploy from 203.0.113.77
+1789927521|2026-09-20 18:05:21|auth|SSH_FAILED|WARNING|ubuntu|203.0.113.77|16111|Failed SSH password attempt for user ubuntu from 203.0.113.77

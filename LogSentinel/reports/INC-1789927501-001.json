@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1789927501-001",
+  "generated_at": "2026-11-26T15:55:40Z",
+  "pattern": "REPEATED_AUTH_BURST",
+  "rule_id": "RULE_005",
+  "rule_name": "REPEATED_AUTH_BURST",
+  "mitre_attack_id": "T1110.003",
+  "primary_actor": "203.0.113.77",
+  "target_user": "multiple",
+  "duration_seconds": 20,
+  "risk_score": 65,
+  "severity": "HIGH",
+  "event_sources": ["auth"],
+  "score_breakdown": {
+    "base_weight": 45,
+    "velocity_multiplier": 1.25,
+    "root_multiplier": 1.00,
+    "multi_source_multiplier": 1.00,
+    "frequency_bonus": 9
+  },
+  "description": "Burst of failed login attempts from a single IP exceeding threshold without success",
+  "remediation": "Enforce rate limiting on SSH port, add source IP to temporary firewall blocklist",
+  "timeline": [
+    {
+      "epoch": 1789927501,
+      "timestamp": "2026-09-20 18:05:01",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "admin",
+      "src_ip": "203.0.113.77",
+      "pid": "16101",
+      "details": "Failed SSH password attempt for user admin from 203.0.113.77"
+    },
+    {
+      "epoch": 1789927505,
+      "timestamp": "2026-09-20 18:05:05",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "oracle",
+      "src_ip": "203.0.113.77",
+      "pid": "16103",
+      "details": "Failed SSH password attempt for user oracle from 203.0.113.77"
+    },
+    {
+      "epoch": 1789927509,
+      "timestamp": "2026-09-20 18:05:09",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "root",
+      "src_ip": "203.0.113.77",
+      "pid": "16105",
+      "details": "Failed SSH password attempt for user root from 203.0.113.77"
+    },
+    {
+      "epoch": 1789927513,
+      "timestamp": "2026-09-20 18:05:13",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "postgres",
+      "src_ip": "203.0.113.77",
+      "pid": "16107",
+      "details": "Failed SSH password attempt for user postgres from 203.0.113.77"
+    },
+    {
+      "epoch": 1789927517,
+      "timestamp": "2026-09-20 18:05:17",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "deploy",
+      "src_ip": "203.0.113.77",
+      "pid": "16109",
+      "details": "Failed SSH password attempt for user deploy from 203.0.113.77"
+    },
+    {
+      "epoch": 1789927521,
+      "timestamp": "2026-09-20 18:05:21",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "ubuntu",
+      "src_ip": "203.0.113.77",
+      "pid": "16111",
+      "details": "Failed SSH password attempt for user ubuntu from 203.0.113.77"
+    }
+  ]
+}

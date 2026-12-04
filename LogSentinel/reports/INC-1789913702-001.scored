@@ -1,0 +1,25 @@
+INCIDENT_ID=INC-1789913702-001
+PATTERN=SSH_BRUTE_FORCE_SUCCESS
+RULE_ID=RULE_001
+RULE_NAME=SSH_BRUTE_FORCE_SUCCESS
+MITRE_ID=T1110.001
+PRIMARY_ACTOR=198.51.100.42
+TARGET_USER=sysadmin
+TIME_SPAN_SECONDS=22
+EVENT_SOURCES=auth
+BASE_WEIGHT=80
+VELOCITY_MULTIPLIER=1.25
+ROOT_MULTIPLIER=1.00
+MULTI_SOURCE_MULTIPLIER=1.00
+FREQUENCY_BONUS=6
+FINAL_SCORE=100
+FINAL_SEVERITY=CRITICAL
+DESCRIPTION=Multiple failed SSH login attempts followed by successful authentication within correlation window
+REMEDIATION=Block attacking IP via iptables/UFW, rotate user password, audit SSH keys, enable fail2ban or SSH key-only auth
+---EVENTS---
+1789913702|2026-09-20 14:15:02|auth|SSH_FAILED|WARNING|admin|198.51.100.42|12401|Failed SSH password attempt for user admin from 198.51.100.42
+1789913706|2026-09-20 14:15:06|auth|SSH_FAILED|WARNING|test|198.51.100.42|12403|Failed SSH password attempt for user test from 198.51.100.42
+1789913710|2026-09-20 14:15:10|auth|SSH_FAILED|WARNING|root|198.51.100.42|12405|Failed SSH password attempt for user root from 198.51.100.42
+1789913714|2026-09-20 14:15:14|auth|SSH_FAILED|WARNING|sysadmin|198.51.100.42|12408|Failed SSH password attempt for user sysadmin from 198.51.100.42
+1789913718|2026-09-20 14:15:18|auth|SSH_FAILED|WARNING|sysadmin|198.51.100.42|12411|Failed SSH password attempt for user sysadmin from 198.51.100.42
+1789913724|2026-09-20 14:15:24|auth|SSH_SUCCESS|INFO|sysadmin|198.51.100.42|12415|Successful SSH login via password for user sysadmin from 198.51.100.42

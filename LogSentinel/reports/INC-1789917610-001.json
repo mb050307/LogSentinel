@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1789917610-001",
+  "generated_at": "2026-11-26T15:55:39Z",
+  "pattern": "PRIVILEGE_ESCALATION_SUDO_ABUSE",
+  "rule_id": "RULE_002",
+  "rule_name": "PRIVILEGE_ESCALATION_SUDO_ABUSE",
+  "mitre_attack_id": "T1548.003",
+  "primary_actor": "guest",
+  "target_user": "root",
+  "duration_seconds": 30,
+  "risk_score": 100,
+  "severity": "CRITICAL",
+  "event_sources": ["auth", "syslog"],
+  "score_breakdown": {
+    "base_weight": 70,
+    "velocity_multiplier": 1.25,
+    "root_multiplier": 1.30,
+    "multi_source_multiplier": 1.20,
+    "frequency_bonus": 3
+  },
+  "description": "Repeated sudo authentication failures or unauthorized execution of privileged commands",
+  "remediation": "Review user permissions in /etc/sudoers, inspect command history, suspend account pending review",
+  "timeline": [
+    {
+      "epoch": 1789917600,
+      "timestamp": "2026-09-20 15:20:00",
+      "source": "auth",
+      "event_type": "SSH_SUCCESS",
+      "severity": "INFO",
+      "user": "guest",
+      "src_ip": "192.168.1.180",
+      "pid": "13100",
+      "details": "Successful SSH login via password for user guest from 192.168.1.180"
+    },
+    {
+      "epoch": 1789917601,
+      "timestamp": "2026-09-20 15:20:01",
+      "source": "auth",
+      "event_type": "SESSION_EVENT",
+      "severity": "INFO",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "900",
+      "details": "systemd-logind[900]: New session 45 of user guest."
+    },
+    {
+      "epoch": 1789917610,
+      "timestamp": "2026-09-20 15:20:10",
+      "source": "auth",
+      "event_type": "SUDO_VIOLATION",
+      "severity": "HIGH",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "sudo",
+      "details": "Unauthorized privilege escalation attempt: user guest NOT in sudoers (COMMAND=/bin/bash)"
+    },
+    {
+      "epoch": 1789917618,
+      "timestamp": "2026-09-20 15:20:18",
+      "source": "auth",
+      "event_type": "SUDO_FAILED",
+      "severity": "WARNING",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "sudo",
+      "details": "Failed sudo authentication attempt by guest: COMMAND=/usr/bin/passwd root"
+    },
+    {
+      "epoch": 1789917625,
+      "timestamp": "2026-09-20 15:20:25",
+      "source": "auth",
+      "event_type": "SUDO_FAILED",
+      "severity": "WARNING",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "sudo",
+      "details": "Failed sudo authentication attempt by guest: COMMAND=/bin/cat /etc/shadow"
+    },
+    {
+      "epoch": 1789917625,
+      "timestamp": "2026-09-20 15:20:25",
+      "source": "syslog",
+      "event_type": "SUDO_AUTH_FAIL",
+      "severity": "WARNING",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "13180",
+      "details": "PAM sudo authentication failure for user guest"
+    },
+    {
+      "epoch": 1789917630,
+      "timestamp": "2026-09-20 15:20:30",
+      "source": "auth",
+      "event_type": "SU_FAILED",
+      "severity": "HIGH",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "13210",
+      "details": "Failed su attempt by user guest attempting to become root"
+    },
+    {
+      "epoch": 1789917630,
+      "timestamp": "2026-09-20 15:20:30",
+      "source": "syslog",
+      "event_type": "SU_AUTH_FAIL",
+      "severity": "WARNING",
+      "user": "guest",
+      "src_ip": "local",
+      "pid": "13210",
+      "details": "PAM su authentication failure for user guest targeting guest"
+    }
+  ]
+}

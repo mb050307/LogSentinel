@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "incident_id": "INC-1789913702-001",
+  "generated_at": "2026-11-26T16:07:42Z",
+  "pattern": "SSH_BRUTE_FORCE_SUCCESS",
+  "rule_id": "RULE_001",
+  "rule_name": "SSH_BRUTE_FORCE_SUCCESS",
+  "mitre_attack_id": "T1110.001",
+  "primary_actor": "198.51.100.42",
+  "target_user": "sysadmin",
+  "duration_seconds": 22,
+  "risk_score": 100,
+  "severity": "CRITICAL",
+  "event_sources": ["auth"],
+  "score_breakdown": {
+    "base_weight": 80,
+    "velocity_multiplier": 1.25,
+    "root_multiplier": 1.00,
+    "multi_source_multiplier": 1.00,
+    "frequency_bonus": 6
+  },
+  "description": "Multiple failed SSH login attempts followed by successful authentication within correlation window",
+  "remediation": "Block attacking IP via iptables/UFW, rotate user password, audit SSH keys, enable fail2ban or SSH key-only auth",
+  "timeline": [
+    {
+      "epoch": 1789913702,
+      "timestamp": "2026-09-20 14:15:02",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "admin",
+      "src_ip": "198.51.100.42",
+      "pid": "12401",
+      "details": "Failed SSH password attempt for user admin from 198.51.100.42"
+    },
+    {
+      "epoch": 1789913706,
+      "timestamp": "2026-09-20 14:15:06",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "test",
+      "src_ip": "198.51.100.42",
+      "pid": "12403",
+      "details": "Failed SSH password attempt for user test from 198.51.100.42"
+    },
+    {
+      "epoch": 1789913710,
+      "timestamp": "2026-09-20 14:15:10",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "root",
+      "src_ip": "198.51.100.42",
+      "pid": "12405",
+      "details": "Failed SSH password attempt for user root from 198.51.100.42"
+    },
+    {
+      "epoch": 1789913714,
+      "timestamp": "2026-09-20 14:15:14",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "sysadmin",
+      "src_ip": "198.51.100.42",
+      "pid": "12408",
+      "details": "Failed SSH password attempt for user sysadmin from 198.51.100.42"
+    },
+    {
+      "epoch": 1789913718,
+      "timestamp": "2026-09-20 14:15:18",
+      "source": "auth",
+      "event_type": "SSH_FAILED",
+      "severity": "WARNING",
+      "user": "sysadmin",
+      "src_ip": "198.51.100.42",
+      "pid": "12411",
+      "details": "Failed SSH password attempt for user sysadmin from 198.51.100.42"
+    },
+    {
+      "epoch": 1789913724,
+      "timestamp": "2026-09-20 14:15:24",
+      "source": "auth",
+      "event_type": "SSH_SUCCESS",
+      "severity": "INFO",
+      "user": "sysadmin",
+      "src_ip": "198.51.100.42",
+      "pid": "12415",
+      "details": "Successful SSH login via password for user sysadmin from 198.51.100.42"
+    }
+  ]
+}
