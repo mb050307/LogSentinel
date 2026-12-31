@@ -4,10 +4,6 @@
 
 A lightweight, explainable security event correlation and incident detection framework built using GNU Bash and native Linux utilities.
 
-**Academic Project:** Linux & Shell Programming (CSET-213)  
-**Academic Year:** 2025–26  
-**Institution:** Bennett University  
-**Supervisor:** Nitin Shukla, Assistant Professor
 
 ![Platform](https://img.shields.io/badge/Platform-Linux%20%7C%20Kali%20Linux-orange)
 ![Language](https://img.shields.io/badge/Language-GNU%20Bash-green)
