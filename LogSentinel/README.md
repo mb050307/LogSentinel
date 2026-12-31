@@ -25,7 +25,7 @@
 
 ---
 
-## 🎯 Executive Overview
+##  Executive Overview
 
 Linux systems generate high-volume event streams across authentication logs (`auth.log`/`secure`), system logs (`syslog`), process execution tables, and network sockets. While conventional text searches (e.g. `grep`) find isolated error messages, they cannot automatically correlate related sequences over time or identify coordinated multi-stage intrusions.
 
@@ -40,7 +40,7 @@ Linux systems generate high-volume event streams across authentication logs (`au
 
 ---
 
-## 🚀 Quick Start Guide
+##  Quick Start Guide
 
 ### 1. Installation & Environment Verification
 LogSentinel requires standard Linux command-line utilities. Run the self-check script:
@@ -105,7 +105,7 @@ flowchart LR
 
 ---
 
-## 📋 Evaluation Scenarios & Results
+##  Evaluation Scenarios & Results
 
 LogSentinel has been rigorously evaluated against five controlled test scenarios:
 
@@ -120,7 +120,7 @@ LogSentinel has been rigorously evaluated against five controlled test scenarios
 
 ---
 
-## 📂 Project Directory Structure
+## Project Directory Structure
 
 ```
 LogSentinel/
@@ -171,7 +171,7 @@ LogSentinel/
 
 ---
 
-## 📊 Sample Reconstructed Incident Output
+##  Sample Reconstructed Incident Output
 
 ```
 ╔════════════════════════════════════════════════════════════════════════════════════════╗
@@ -209,7 +209,7 @@ Recommended Remediation:
 
 ---
 
-## 👥 Course & Academic Attribution
+##  Course & Academic Attribution
 
 - **Course:** Linux & Shell Programming (CSET-213)
 - **Academic Year:** 2025-26 (Odd Semester)
