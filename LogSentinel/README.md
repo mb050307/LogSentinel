@@ -219,10 +219,3 @@ Recommended Remediation:
 
 
 
-##  Course & Academic Attribution
-
-- **Course:** Linux & Shell Programming (CSET-213)
-- **Academic Year:** 2025-26 (Odd Semester)
-- **Institution:** School of Computer Science Engineering & Technology, Bennett University (The Times Group), Greater Noida, UP-201310, India
-- **Supervisor:** Nitin Shukla, Assistant Professor
-- **Submitted by:** Team Members 1, 2, and 3
