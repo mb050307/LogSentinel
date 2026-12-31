@@ -210,6 +210,15 @@ Recommended Remediation:
 
 ---
 
+
+## Screenshots
+
+<img width="2560" height="1600" alt="image" src="https://github.com/user-attachments/assets/fb731173-f198-412f-8094-b0af7eba2284" />
+
+<img width="2560" height="1600" alt="image" src="https://github.com/user-attachments/assets/4d0a8e6b-abfc-4868-a201-c5926a6228a8" />
+
+
+
 ##  Course & Academic Attribution
 
 - **Course:** Linux & Shell Programming (CSET-213)
