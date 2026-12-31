@@ -92,7 +92,7 @@ double-click open_dashboard.bat or open web/index.html in any browser
 
 ---
 
-## 🏗 System Architecture
+##  System Architecture
 
 ```mermaid
 flowchart LR
